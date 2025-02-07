@@ -7,8 +7,8 @@ docker push 192.168.0.226/feishuwg/fscloud:codeversioner
 FROM golang:1.23 AS buildx
 
 WORKDIR /go
-COPY . fsquery
-WORKDIR /go/fsquery
+COPY . codeversioner
+WORKDIR /go/codeversioner
 RUN go env -w GOPROXY=http://192.168.0.227:8081/repository/goproxy/ && \
     go mod download && \
 	 go env -w CGO_ENABLED=0 && go env -w GO111MODULE=on
