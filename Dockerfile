@@ -1,5 +1,5 @@
 #docker build -t 192.168.0.226/feishuwg/fscloud:codeversioner . --no-cache
-docker push 192.168.0.226/feishuwg/fscloud:codeversioner
+#docker push 192.168.0.226/feishuwg/fscloud:codeversioner
 
 
 
