@@ -44,9 +44,13 @@ func postVersion(c *gin.Context, db *gorm.DB) {
 		return
 	}
 
-	// 检查 name 是否为空
+	// 检查 name、system 是否为空
 	if version.Name == "" {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "name 为空"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "system 为空"})
+		return
+	}
+	if version.System == "" {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "system 为空"})
 		return
 	}
 
@@ -55,9 +59,9 @@ func postVersion(c *gin.Context, db *gorm.DB) {
 
 	if err := db.Where("name = ?", version.Name).First(&existingVersion).Error; err == nil {
 		// 如果已存在，更新现有数据
-		existingVersion.VersionNumber = version.VersionNumber
-		existingVersion.DownloadURL = version.DownloadURL
-		existingVersion.SystemType = version.SystemType
+		existingVersion.Version = version.Version
+		existingVersion.URL = version.URL
+		existingVersion.System = version.System
 		existingVersion.Updata = version.Updata
 		db.Save(&existingVersion)
 		c.JSON(http.StatusOK, gin.H{"message": "Version updated", "data": existingVersion})
@@ -74,21 +78,21 @@ func postVersion(c *gin.Context, db *gorm.DB) {
 
 // GET 接口，获取最新版本
 func getLatestVersion(c *gin.Context, db *gorm.DB) {
-	name := c.DefaultQuery("name", "") // 获取查询参数 `name`
+	system := c.DefaultQuery("system", "") // 获取查询参数 `system`
 
-	if name == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Name parameter is required"})
+	if system == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "System parameter is required"})
 		return
 	}
 
-	var version Version
-	// 根据 `name` 查询最新版本，按照创建时间排序，取最新的版本
-	if err := db.Where("name = ?", name).Order("created_at desc").First(&version).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "No version found for the given name"})
+	var versions []Version
+	// 根据 `system` 查询所有版本，按照创建时间排序
+	if err := db.Where("system = ?", system).Order("created_at desc").Find(&versions).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "No versions found for the given system"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": version})
+	c.JSON(http.StatusOK, gin.H{"data": versions})
 }
 
 // ------------------ 使用的枚举类 -------------------
@@ -96,11 +100,11 @@ func getLatestVersion(c *gin.Context, db *gorm.DB) {
 // Version 用于存储版本信息
 type Version struct {
 	gorm.Model
-	VersionNumber string `json:"version_number"`
-	DownloadURL   string `json:"download_url"`
-	Name          string `json:"name"`
-	SystemType    string `json:"system_type"`
-	Updata        string `json:"updata"`
+	Version string `json:"version"`
+	URL     string `json:"url"`
+	Name    string `json:"name"`
+	System  string `json:"system"`
+	Updata  string `json:"updata"`
 }
 
 // ------------------ 数据库 -------------------
