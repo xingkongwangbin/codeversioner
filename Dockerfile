@@ -1,3 +1,9 @@
+#docker build -t 192.168.0.226/feishuwg/fscloud:codeversioner . --no-cache
+docker push 192.168.0.226/feishuwg/fscloud:codeversioner
+
+
+
+
 FROM golang:1.23 AS buildx
 
 WORKDIR /go
@@ -24,5 +30,5 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
 CMD pgrep fsquery || exit 1
 
 COPY --from=buildx /go/codeversioner/codeversioner /
-
+EXPOSE 8090
 CMD ["./codeversioner"]
