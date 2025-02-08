@@ -106,6 +106,39 @@ json复制编辑{
 
 - 返回的是符合请求条件的版本列表，每个版本包含与接口 1 相同的字段。
 
-#创建容器
-docker run --rm -p 18090:8090 192.168.0.226/feishuwg/fscloud:codeversioner
+# 创建容器
+```yaml
+version: '3.8'
+services:
+  codeversioner:
+    image: 192.168.0.226/feishuwg/fscloud:codeversioner
+    container_name: codeversioner
+    ports:
+      - "18090:8090"
+    restart: always
+```
+## caddy代理
 
+ipify.feishunet.com {
+        handle /getVersion* {
+                reverse_proxy 192.168.19.2:18090
+        }
+        handle_path /* {
+                reverse_proxy 192.168.19.2:3001 {
+                }
+        }
+}
+
+## 生产请求地址
+### get
+curl https://ipify.feishunet.com/getVersion?system=windows
+### pose
+curl -X POST http://192.168.19.2:18090/addVersion \
+     -H "Content-Type: application/json" \
+     -d '{
+           "version": "1.2.0",
+           "url": "http://example.com/download/1.2.0",
+           "name": "MyAp1p2",
+           "system": "windows",
+           "updata": "更新内容"
+         }'
