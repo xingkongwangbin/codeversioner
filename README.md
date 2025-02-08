@@ -118,7 +118,7 @@ services:
     restart: always
 ```
 ## caddy代理
-
+```conf
 ipify.feishunet.com {
         handle /getVersion* {
                 reverse_proxy 192.168.19.2:18090
@@ -128,11 +128,12 @@ ipify.feishunet.com {
                 }
         }
 }
-
+```
 ## 生产请求地址
-### get
+
+#get
 curl https://ipify.feishunet.com/getVersion?system=windows
-### pose
+#pose
 curl -X POST http://192.168.19.2:18090/addVersion \
      -H "Content-Type: application/json" \
      -d '{
