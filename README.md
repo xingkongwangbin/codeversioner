@@ -130,7 +130,7 @@ ipify.feishunet.com {
 }
 ```
 ## 生产请求地址
-
+```conf
 #get
 curl https://ipify.feishunet.com/getVersion?system=windows
 #pose
@@ -143,3 +143,4 @@ curl -X POST http://192.168.19.2:18090/addVersion \
            "system": "windows",
            "updata": "更新内容"
          }'
+```
