@@ -27,7 +27,7 @@ RUN apk add --no-cache tzdata && cp /usr/share/zoneinfo/Asia/Shanghai /etc/local
     && apk del tzdata
 ##健康检查
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-CMD pgrep fsquery || exit 1
+CMD pgrep codeversioner || exit 1
 
 COPY --from=buildx /go/codeversioner/codeversioner /
 EXPOSE 8090
