@@ -132,7 +132,7 @@ ipify.feishunet.com {
 ## 生产请求地址
 ```conf
 #get
-curl https://ipify.feishunet.com//getVersion?os=windows&archs=386&type=update
+curl https://ipify.feishunet.com//getVersion?os=windows&type=update
 #pose
 curl -X POST http://192.168.19.2:18090/addVersion \
      -H "Content-Type: application/json" \
@@ -140,16 +140,7 @@ curl -X POST http://192.168.19.2:18090/addVersion \
       "os":"windows",
       "update":"修改内修复首次启动vpn时的流程错误。",
       "version": "20250212",
-      "archs":[
-          {
-              "archsName":"386",
-              "url":"u1111"
-          },
-          {
-              "archsName":"amd64",
-              "url":"update content"
-          }
-      ]
+      "url":"http://xxxxxxxxxxx"
     }
 '
 ```
