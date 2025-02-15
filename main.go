@@ -36,63 +36,124 @@ func main() {
 // ------------------ 接口 -------------------
 
 // POST 接口，接收版本参数并存储
-func postVersion(c *gin.Context, db *gorm.DB) {
-	var version Version
 
-	if err := c.ShouldBindJSON(&version); err != nil {
+// 接口传入格式
+// {
+//     "os":"windows",
+//     "update":"修改内容：查看 组网管理时，可以显示延迟和状态。添加 加载数据时的loading。修复首次启动vpn时的流程错误。",
+//     "version": "20250212",
+//     "archs":[
+//         {
+//             "archsName":"386",
+//             "url":"update content"
+//         },
+//         {
+//             "archsName":"amd64",
+//             "url":"update content"
+//         }
+//     ]
+// }
+
+func postVersion(c *gin.Context, db *gorm.DB) {
+	var postVersion PostVersion
+
+	if err := c.ShouldBindJSON(&postVersion); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	// 检查 name、system 是否为空
-	if version.Name == "" {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "system 为空"})
+	// os version archs archsName url 不能为空 进行检查
+	if postVersion.Os == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "os 为空"})
 		return
 	}
-	if version.System == "" {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "system 为空"})
+	if postVersion.Version == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "version 为空"})
 		return
 	}
-
-	// 检查是否已经存在同名的版本
-	var existingVersion Version
-
-	if err := db.Where("name = ?", version.Name).First(&existingVersion).Error; err == nil {
-		// 如果已存在，更新现有数据
-		existingVersion.Version = version.Version
-		existingVersion.URL = version.URL
-		existingVersion.System = version.System
-		existingVersion.Updata = version.Updata
-		db.Save(&existingVersion)
-		c.JSON(http.StatusOK, gin.H{"message": "Version updated", "data": existingVersion})
+	if postVersion.Archs == nil || len(postVersion.Archs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "archs 为空"})
 		return
 	}
 
-	// 如果不存在，创建新记录
-	if err := db.Create(&version).Error; err != nil {
+	// 将传入的数据转换为 version 结构体数组 全部存入数据库
+	versions := make([]Version, 0)
+	for _, arch := range postVersion.Archs {
+		version := Version{
+			Version: postVersion.Version,
+			URL:     arch.Url,
+			Archs:   arch.ArchsName,
+			Os:      postVersion.Os,
+			Updata:  postVersion.Update,
+		}
+		versions = append(versions, version)
+	}
+	if err := db.Create(&versions).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusCreated, gin.H{"message": "Version created", "data": version})
+
+	// 返回成功
+	c.JSON(http.StatusCreated, gin.H{"message": "success"})
+
 }
 
-// GET 接口，获取最新版本
+// GET 接口
+// 1. 如果 os 为空，返回所有数据的最新版本
+// 2. 如果 os 和 archs 都不为空，返回指定数据的最新版本
+// 3. 如果 os、archs、types 都不为空 返回指定数据的最新版本type字段
+// 4. 以上三种情况都不符合，返回未知错误
 func getLatestVersion(c *gin.Context, db *gorm.DB) {
-	system := c.DefaultQuery("system", "") // 获取查询参数 `system`
+	os := c.DefaultQuery("os", "")       // 获取查询参数 `os`
+	archs := c.DefaultQuery("archs", "") // 获取查询参数 `archs`
+	types := c.DefaultQuery("type", "")  // 获取查询参数 `type`
 
-	if system == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "System parameter is required"})
+	if os != "" && archs != "" && types != "" {
+		version := Version{}
+		if err := db.Where("os = ? AND archs = ?", os, archs).Order("created_at desc").First(&version).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "找不到数据"})
+			return
+		}
+		switch types {
+		case "version":
+			c.JSON(http.StatusOK, gin.H{"data": version.Version})
+		case "url":
+			c.JSON(http.StatusOK, gin.H{"data": version.URL})
+		case "update":
+			c.JSON(http.StatusOK, gin.H{"data": version.Updata})
+		default:
+			c.JSON(http.StatusOK, gin.H{"data": "找不到数据"})
+			return
+		}
 		return
+	} else if os != "" && archs != "" {
+		version := Version{}
+		if err := db.Where("os = ? AND archs = ?", os, archs).Order("created_at desc").First(&version).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "找不到数据"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"data": version})
+		return
+	} else if os == "" {
+		var versions []Version
+		if err := db.Raw(`
+			SELECT * FROM versions v1
+			WHERE created_at = (
+				SELECT MAX(created_at) FROM versions v2
+				WHERE v1.os = v2.os AND v1.archs = v2.archs
+			)
+		`).Scan(&versions).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "找不到数据"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"data": versions})
+		return
+
 	}
 
-	var versions []Version
-	// 根据 `system` 查询所有版本，按照创建时间排序
-	if err := db.Where("system = ?", system).Order("created_at desc").Find(&versions).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "No versions found for the given system"})
-		return
-	}
+	//  出现未知错误
+	c.JSON(http.StatusNotFound, gin.H{"error": "未知错误"})
 
-	c.JSON(http.StatusOK, gin.H{"data": versions})
 }
 
 // ------------------ 使用的枚举类 -------------------
@@ -102,9 +163,23 @@ type Version struct {
 	gorm.Model
 	Version string `json:"version"`
 	URL     string `json:"url"`
-	Name    string `json:"name"`
-	System  string `json:"system"`
+	Archs   string `json:"archs"`
+	Os      string `json:"os"`
 	Updata  string `json:"updata"`
+}
+
+// 传入格式
+type PostVersion struct {
+	Os      string  `json:"os"`
+	Version string  `json:"version"`
+	Update  string  `json:"update"`
+	Archs   []Archs `json:"archs"`
+}
+
+// 架构
+type Archs struct {
+	ArchsName string `json:"archsName"`
+	Url       string `json:"url"`
 }
 
 // ------------------ 数据库 -------------------
@@ -117,12 +192,6 @@ func initDatabase() (*gorm.DB, error) {
 
 	// 自动迁移表结构
 	db.AutoMigrate(&Version{})
-
-	// 设置 Name 为唯一
-	db.Exec("CREATE UNIQUE INDEX idx_name ON versions(name)")
-
-	// 设置 Name 字段为 NOT NULL
-	db.Exec("ALTER TABLE versions ALTER COLUMN name SET NOT NULL")
 
 	return db, nil
 }
