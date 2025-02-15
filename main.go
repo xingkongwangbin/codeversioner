@@ -55,41 +55,30 @@ func main() {
 // }
 
 func postVersion(c *gin.Context, db *gorm.DB) {
-	var postVersion PostVersion
+	version := Version{}
 
-	if err := c.ShouldBindJSON(&postVersion); err != nil {
+	if err := c.ShouldBindJSON(&version); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	// os version archs archsName url 不能为空 进行检查
-	if postVersion.Os == "" {
+	// os version url 不能为空 进行检查
+	if version.Os == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "os 为空"})
 		return
 	}
-	if postVersion.Version == "" {
+	if version.Version == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "version 为空"})
 		return
 	}
-	if postVersion.Archs == nil || len(postVersion.Archs) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "archs 为空"})
+	if version.URL == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "url 为空"})
 		return
 	}
 
-	// 将传入的数据转换为 version 结构体数组 全部存入数据库
-	versions := make([]Version, 0)
-	for _, arch := range postVersion.Archs {
-		version := Version{
-			Version: postVersion.Version,
-			URL:     arch.Url,
-			Archs:   arch.ArchsName,
-			Os:      postVersion.Os,
-			Updata:  postVersion.Update,
-		}
-		versions = append(versions, version)
-	}
-	if err := db.Create(&versions).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	// 保存到数据库
+	if err := db.Create(&version).Error; err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -104,13 +93,12 @@ func postVersion(c *gin.Context, db *gorm.DB) {
 // 3. 如果 os、archs、types 都不为空 返回指定数据的最新版本type字段
 // 4. 以上三种情况都不符合，返回未知错误
 func getLatestVersion(c *gin.Context, db *gorm.DB) {
-	os := c.DefaultQuery("os", "")       // 获取查询参数 `os`
-	archs := c.DefaultQuery("archs", "") // 获取查询参数 `archs`
-	types := c.DefaultQuery("type", "")  // 获取查询参数 `type`
+	os := c.DefaultQuery("os", "")      // 获取查询参数 `os`
+	types := c.DefaultQuery("type", "") // 获取查询参数 `type`
 
-	if os != "" && archs != "" && types != "" {
+	if os != "" && types != "" {
 		version := Version{}
-		if err := db.Where("os = ? AND archs = ?", os, archs).Order("created_at desc").First(&version).Error; err != nil {
+		if err := db.Where("os = ?", os).Order("created_at desc").First(&version).Error; err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "找不到数据"})
 			return
 		}
@@ -120,19 +108,11 @@ func getLatestVersion(c *gin.Context, db *gorm.DB) {
 		case "url":
 			c.JSON(http.StatusOK, gin.H{"data": version.URL})
 		case "update":
-			c.JSON(http.StatusOK, gin.H{"data": version.Updata})
+			c.JSON(http.StatusOK, gin.H{"data": version.Update})
 		default:
 			c.JSON(http.StatusOK, gin.H{"data": "找不到数据"})
 			return
 		}
-		return
-	} else if os != "" && archs != "" {
-		version := Version{}
-		if err := db.Where("os = ? AND archs = ?", os, archs).Order("created_at desc").First(&version).Error; err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "找不到数据"})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"data": version})
 		return
 	} else if os == "" {
 		var versions []Version
@@ -140,7 +120,7 @@ func getLatestVersion(c *gin.Context, db *gorm.DB) {
 			SELECT * FROM versions v1
 			WHERE created_at = (
 				SELECT MAX(created_at) FROM versions v2
-				WHERE v1.os = v2.os AND v1.archs = v2.archs
+				WHERE v1.os = v2.os
 			)
 		`).Scan(&versions).Error; err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "找不到数据"})
@@ -149,6 +129,14 @@ func getLatestVersion(c *gin.Context, db *gorm.DB) {
 		c.JSON(http.StatusOK, gin.H{"data": versions})
 		return
 
+	} else if os != "" {
+		versions := make([]Version, 0)
+		if err := db.Where("os = ?", os).Order("created_at desc").Find(&versions).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "找不到数据"})
+		}
+
+		c.JSON(http.StatusOK, gin.H{"data": versions})
+		return
 	}
 
 	//  出现未知错误
@@ -163,24 +151,24 @@ type Version struct {
 	gorm.Model
 	Version string `json:"version"`
 	URL     string `json:"url"`
-	Archs   string `json:"archs"`
-	Os      string `json:"os"`
-	Updata  string `json:"updata"`
+	// Archs   string `json:"archs"`
+	Os     string `json:"os"`
+	Update string `json:"update"`
 }
 
 // 传入格式
-type PostVersion struct {
-	Os      string  `json:"os"`
-	Version string  `json:"version"`
-	Update  string  `json:"update"`
-	Archs   []Archs `json:"archs"`
-}
+// type PostVersion struct {
+// 	Os      string  `json:"os"`
+// 	Version string  `json:"version"`
+// 	Update  string  `json:"update"`
+// 	Archs   []Archs `json:"archs"`
+// }
 
 // 架构
-type Archs struct {
-	ArchsName string `json:"archsName"`
-	Url       string `json:"url"`
-}
+// type Archs struct {
+// 	ArchsName string `json:"archsName"`
+// 	Url       string `json:"url"`
+// }
 
 // ------------------ 数据库 -------------------
 
