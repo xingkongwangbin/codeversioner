@@ -2,9 +2,9 @@
 
 ## 基本信息
 
-- **内网地址**: `192.168.3.104:8090`
+- **内网post地址**: `192.168.19.2:18090`
 
-- **公网地址**: `192.168.19.2:18090 or https://ipify.feishunet.com`
+- **公网get地址**: `https://ipify.feishunet.com`
 
 # 创建容器
 ```yaml
@@ -17,10 +17,11 @@ services:
       - "18090:8090"
     restart: always
 ```
-## 编译容器
+## 编译容器上传到仓库
 ```bash
 3.104/root/codeversioner
 docker build -t 192.168.0.226/feishuwg/fscloud:codeversioner . --no-cache
+docker push 192.168.0.226/feishuwg/fscloud:codeversioner
 ```
 ## caddy代理
 ```conf
