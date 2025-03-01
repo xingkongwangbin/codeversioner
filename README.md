@@ -15,6 +15,11 @@ services:
       - "18090:8090"
     restart: always
 ```
+## 编译容器
+```bash
+3.104/root/codeversioner
+docker build -t 192.168.0.226/feishuwg/fscloud:codeversioner . --no-cache
+```
 ## caddy代理
 ```conf
 ipify.feishunet.com {
