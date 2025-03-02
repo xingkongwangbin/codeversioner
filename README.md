@@ -39,7 +39,7 @@ ipify.feishunet.com {
 
 ## POST  新增版本
 
-POST /addVersion
+POST 192.168.19.2:18090/addVersion
 
 > Body 请求参数
 
@@ -81,7 +81,7 @@ POST /addVersion
 
 ## GET 获取版本信息
 
-GET /getVersion
+GET https://ipify.feishunet.com/getVersion
 
 1. 如果 os 为空，返回所有数据的最新版本
 
@@ -178,7 +178,7 @@ GET /getVersion
 
 ## POST 监测版本
 
-POST /checkVersion
+POST https://ipify.feishunet.com/checkVersion
 
 status值： 1版本高于服务端;2版本与服务端一致;3版本低于服务端
 
