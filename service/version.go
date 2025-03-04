@@ -59,7 +59,7 @@ func PostVersion(c *gin.Context) {
 
 // GET 接口
 // 1. 如果 os 为空，返回所有数据的最新版本
-// 2. 如果 os 不为空，type 为空 返回这个 os 数据的历史版本
+// 2. 如果 os 不为空，type 为空 返回这个 os 数据的历史版本 --- 只返回1条数据的数组
 // 3. 如果 os 和 type 不为空 返回这个 os 数据的最新版本的 type 字段
 // 4. 以上三种情况都不符合，返回未知错误
 func GetLatestVersion(c *gin.Context) {
@@ -79,6 +79,8 @@ func GetLatestVersion(c *gin.Context) {
 			common.Resp(c.Writer, 1, version.URL, "")
 		case "update":
 			common.Resp(c.Writer, 1, version.Update, "")
+		case "versionName":
+			common.Resp(c.Writer, 1, version.VersionName, "")
 		default:
 			common.RespFail(c.Writer, "请输入正确的 type")
 			return
@@ -86,15 +88,18 @@ func GetLatestVersion(c *gin.Context) {
 		return
 	} else if os == "" {
 		var versions []models.Version
-		if err := global.DB.Raw(`
-			SELECT * FROM versions v1
-			WHERE created_at = (
-				SELECT MAX(created_at) FROM versions v2
-				WHERE v1.os = v2.os
-			)
-		`).Scan(&versions).Error; err != nil {
+		// if err := global.DB.Raw(`
+		// 	SELECT * FROM versions v1
+		// 	WHERE created_at = (
+		// 		SELECT MAX(created_at) FROM versions v2
+		// 		WHERE v1.os = v2.os
+		// 	)
+		// `).Scan(&versions).Error; err != nil {
+		// 	common.RespFail(c.Writer, "找不到数据")
+		// 	return
+		// }
+		if err := global.DB.Order("created_at desc").Find(&versions).Error; err != nil {
 			common.RespFail(c.Writer, "找不到数据")
-			return
 		}
 		common.RespList(c.Writer, 1, versions, len(versions))
 		return
@@ -103,7 +108,10 @@ func GetLatestVersion(c *gin.Context) {
 		versions := make([]models.Version, 0)
 		if err := global.DB.Where("os = ?", os).Order("created_at desc").Find(&versions).Error; err != nil {
 			common.RespFail(c.Writer, "找不到数据")
-
+		}
+		// 只返回第一条数据
+		if len(versions) > 0 {
+			versions = versions[:1]
 		}
 		common.RespList(c.Writer, 1, versions, len(versions))
 		return

@@ -48,18 +48,20 @@ POST 192.168.19.2:18090/addVersion
   "version": "250301",
   "url": "https://moral-pendant.name/",
   "os": "android",
-  "updata": "update detail"
+  "updata": "update detail",
+  "versionName":"android-versionName-01"
 }
 ```
 
 ### 请求参数
 
-| 名称    | 位置 | 类型   | 必选 | 中文名   | 说明       |
-| ------- | ---- | ------ | ---- | -------- | ---------- |
-| version | body | string | 是   | 版本日期 | yymmdd格式 |
-| url     | body | string | 是   | 地址     | none       |
-| os      | body | string | 是   | 系统     | none       |
-| updata  | body | string | 是   | 修改说明 | none       |
+| 名称        | 位置 | 类型   | 必选 | 中文名   | 说明       |
+| ----------- | ---- | ------ | ---- | -------- | ---------- |
+| version     | body | string | 是   | 版本日期 | yymmdd格式 |
+| url         | body | string | 是   | 地址     | none       |
+| os          | body | string | 是   | 系统     | none       |
+| updata      | body | string | 是   | 修改说明 | none       |
+| versionName | body | string | 是   | 版本名称 | none       |
 
 > 返回示例
 
@@ -119,6 +121,7 @@ GET https://ipify.feishunet.com/getVersion
       "UpdatedAt": "2025-03-01T23:27:45.6736653+08:00",
       "DeletedAt": null,
       "version": "250301",
+      "versionName":"android-versionName-01",
       "url": "android-url-03",
       "os": "android",
       "update": "修改内修复首次启动vpn时的流程错误。 -- 06"
@@ -139,6 +142,7 @@ GET https://ipify.feishunet.com/getVersion
       "UpdatedAt": "2025-02-15T23:33:44.5620149+08:00",
       "DeletedAt": null,
       "version": "20250212",
+       "versionName":"android-versionName-01", 
       "url": "u1111",
       "os": "windows",
       "update": ""
@@ -149,6 +153,7 @@ GET https://ipify.feishunet.com/getVersion
       "UpdatedAt": "2025-02-15T23:33:44.5620149+08:00",
       "DeletedAt": null,
       "version": "20250212",
+       "versionName":"android-versionName-01", 
       "url": "update content",
       "os": "windows",
       "update": ""
@@ -159,6 +164,7 @@ GET https://ipify.feishunet.com/getVersion
       "UpdatedAt": "2025-03-01T23:27:45.6736653+08:00",
       "DeletedAt": null,
       "version": "250301",
+      "versionName":"android-versionName-01",
       "url": "android-url-03",
       "os": "android",
       "update": "修改内修复首次启动vpn时的流程错误。 -- 06"
