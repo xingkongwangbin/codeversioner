@@ -88,19 +88,19 @@ func GetLatestVersion(c *gin.Context) {
 		return
 	} else if os == "" {
 		var versions []models.Version
-		// if err := global.DB.Raw(`
-		// 	SELECT * FROM versions v1
-		// 	WHERE created_at = (
-		// 		SELECT MAX(created_at) FROM versions v2
-		// 		WHERE v1.os = v2.os
-		// 	)
-		// `).Scan(&versions).Error; err != nil {
-		// 	common.RespFail(c.Writer, "找不到数据")
-		// 	return
-		// }
-		if err := global.DB.Order("created_at desc").Find(&versions).Error; err != nil {
+		if err := global.DB.Raw(`
+			SELECT * FROM versions v1
+			WHERE created_at = (
+				SELECT MAX(created_at) FROM versions v2
+				WHERE v1.os = v2.os
+			)
+		`).Scan(&versions).Error; err != nil {
 			common.RespFail(c.Writer, "找不到数据")
+			return
 		}
+		// if err := global.DB.Order("created_at desc").Find(&versions).Error; err != nil {
+		// 	common.RespFail(c.Writer, "找不到数据")
+		// }
 		common.RespList(c.Writer, 1, versions, len(versions))
 		return
 
