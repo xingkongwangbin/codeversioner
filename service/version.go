@@ -26,8 +26,7 @@ import (
 // }
 
 func PostVersion(c *gin.Context) {
-	version := models.Version{}
-
+	var version models.VersionJson
 	if err := c.ShouldBindJSON(&version); err != nil {
 		common.RespFail(c.Writer, "数据错误")
 		return
@@ -46,9 +45,10 @@ func PostVersion(c *gin.Context) {
 		common.RespFail(c.Writer, "url 为空")
 		return
 	}
-
+	var varsionSql models.Version
+	varsionSql.VersionJson = version
 	// 保存到数据库
-	if err := global.DB.Create(&version).Error; err != nil {
+	if err := global.DB.Create(&varsionSql).Error; err != nil {
 		common.RespFail(c.Writer, "存入数据库时发生错误:"+err.Error())
 		return
 	}
