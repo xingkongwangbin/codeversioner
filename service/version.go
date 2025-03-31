@@ -68,25 +68,6 @@ func PostVersion(c *gin.Context) {
 func GetLatestVersion(c *gin.Context) {
 	os := c.DefaultQuery("os", "")      // 获取查询参数 `os`
 	types := c.DefaultQuery("type", "") // 获取查询参数 `type`
-	// var list []models.Version
-	// db := global.DB.Model(&models.Version{})
-	// if os != "" {
-	// 	db.Where("os = ?", os)
-	// }
-	// db.Group("os").Find(&list)
-	// var results []models.Version
-	// for _, item := range list {
-	// 	var target models.Version
-	// 	global.DB.Where("os = ?", item.Os).Last(&target)
-	// 	results = append(results, target)
-	// }
-	// if len(results) == 0 {
-	// 	list = make([]models.Version, 0)
-	// }
-	// common.Resp(c.Writer, 1, results, "获取成功")
-	if types != "" {
-		db.Where("type = ?", types)
-	}
 	if os != "" && types != "" {
 		version := models.Version{}
 		if err := global.DB.Where("os = ?", os).Order("created_at desc").First(&version).Error; err != nil {
