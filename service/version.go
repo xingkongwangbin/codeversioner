@@ -32,7 +32,7 @@ func PostVersion(c *gin.Context) {
 		common.RespFail(c.Writer, "数据错误")
 		return
 	}
-
+	log.Println(version.Update)
 	// 非空检查
 	if version.Os == "" {
 		common.RespFail(c.Writer, "os 为空")
@@ -54,6 +54,7 @@ func PostVersion(c *gin.Context) {
 		common.RespFail(c.Writer, "存入数据库时发生错误:"+err.Error())
 		return
 	}
+	log.Println(varsionSql)
 
 	// 返回成功
 	common.RespOK(c.Writer, "保存成功")
@@ -65,82 +66,82 @@ func PostVersion(c *gin.Context) {
 // 3. 如果 os 和 type 不为空 返回这个 os 数据的最新版本的 type 字段
 // 4. 以上三种情况都不符合，返回未知错误
 func GetLatestVersion(c *gin.Context) {
-	os := c.DefaultQuery("os", "") // 获取查询参数 `os`
-	// types := c.DefaultQuery("type", "") // 获取查询参数 `type`
-	var list []models.Version
-	db := global.DB.Model(&models.Version{})
-	if os != "" {
-		db.Where("os = ?", os)
-	}
-	db.Group("os").Find(&list)
-	var results []models.Version
-	for _, item := range list {
-		var target models.Version
-		global.DB.Where("os = ?", item.Os).Last(&target)
-		results = append(results, target)
-	}
-	if len(results) == 0 {
-		list = make([]models.Version, 0)
-	}
-	common.Resp(c.Writer, 1, results, "获取成功")
-	// if types != ""{
-	// 	db.Where("type = ?",types)
+	os := c.DefaultQuery("os", "")      // 获取查询参数 `os`
+	types := c.DefaultQuery("type", "") // 获取查询参数 `type`
+	// var list []models.Version
+	// db := global.DB.Model(&models.Version{})
+	// if os != "" {
+	// 	db.Where("os = ?", os)
 	// }
-	// if os != "" && types != "" {
-	// 	version := models.Version{}
-	// 	if err := global.DB.Where("os = ?", os).Order("created_at desc").First(&version).Error; err != nil {
-	// 		common.RespFail(c.Writer, "查找失败")
-	// 		return
-	// 	}
-	// 	switch types {
-	// 	case "version":
-	// common.Resp(c.Writer, 1, version.Version, "")
-	// 	case "url":
-	// 		common.Resp(c.Writer, 1, version.URL, "")
-	// 	case "update":
-	// 		common.Resp(c.Writer, 1, version.Update, "")
-	// 	case "versionName":
-	// 		common.Resp(c.Writer, 1, version.VersionName, "")
-	// 	default:
-	// 		common.RespFail(c.Writer, "请输入正确的 type")
-	// 		return
-	// 	}
-	// 	return
-	// } else if os == "" {
-	// 	var versions []models.Version
-	// 	if err := global.DB.Raw(`
-	//   SELECT * FROM versions v1
-	//   WHERE created_at = (
-	//     SELECT MAX(created_at) FROM versions v2
-	//     WHERE v1.os = v2.os
-	//   )
-	//   ORDER BY os ASC
-	// `).Scan(&versions).Error; err != nil {
-	// 		common.RespFail(c.Writer, "找不到数据")
-	// 		return
-	// 	}
-
-	// 	// if err := global.DB.Order("created_at desc").Find(&versions).Error; err != nil {
-	// 	// 	common.RespFail(c.Writer, "找不到数据")
-	// 	// }
-	// 	common.RespList(c.Writer, 1, versions, len(versions))
-	// 	return
-
-	// } else if os != "" {
-	// 	versions := make([]models.Version, 0)
-	// 	if err := global.DB.Where("os = ?", os).Order("created_at desc").Find(&versions).Error; err != nil {
-	// 		common.RespFail(c.Writer, "找不到数据")
-	// 	}
-	// 	// 只返回第一条数据
-	// 	if len(versions) > 0 {
-	// 		versions = versions[:1]
-	// 	}
-	// 	common.RespList(c.Writer, 1, versions, len(versions))
-	// 	return
+	// db.Group("os").Find(&list)
+	// var results []models.Version
+	// for _, item := range list {
+	// 	var target models.Version
+	// 	global.DB.Where("os = ?", item.Os).Last(&target)
+	// 	results = append(results, target)
 	// }
+	// if len(results) == 0 {
+	// 	list = make([]models.Version, 0)
+	// }
+	// common.Resp(c.Writer, 1, results, "获取成功")
+	if types != "" {
+		db.Where("type = ?", types)
+	}
+	if os != "" && types != "" {
+		version := models.Version{}
+		if err := global.DB.Where("os = ?", os).Order("created_at desc").First(&version).Error; err != nil {
+			common.RespFail(c.Writer, "查找失败")
+			return
+		}
+		switch types {
+		case "version":
+			common.Resp(c.Writer, 1, version.Version, "")
+		case "url":
+			common.Resp(c.Writer, 1, version.URL, "")
+		case "update":
+			common.Resp(c.Writer, 1, version.Update, "")
+		case "versionName":
+			common.Resp(c.Writer, 1, version.VersionName, "")
+		default:
+			common.RespFail(c.Writer, "请输入正确的 type")
+			return
+		}
+		return
+	} else if os == "" {
+		var versions []models.Version
+		if err := global.DB.Raw(`
+	  SELECT * FROM versions v1
+	  WHERE created_at = (
+	    SELECT MAX(created_at) FROM versions v2
+	    WHERE v1.os = v2.os
+	  )
+	  ORDER BY os ASC
+	`).Scan(&versions).Error; err != nil {
+			common.RespFail(c.Writer, "找不到数据")
+			return
+		}
 
-	// //  出现未知错误
-	// common.RespFail(c.Writer, "未知错误")
+		// if err := global.DB.Order("created_at desc").Find(&versions).Error; err != nil {
+		// 	common.RespFail(c.Writer, "找不到数据")
+		// }
+		common.RespList(c.Writer, 1, versions, len(versions))
+		return
+
+	} else if os != "" {
+		versions := make([]models.Version, 0)
+		if err := global.DB.Where("os = ?", os).Order("created_at desc").Find(&versions).Error; err != nil {
+			common.RespFail(c.Writer, "找不到数据")
+		}
+		// 只返回第一条数据
+		if len(versions) > 0 {
+			versions = versions[:1]
+		}
+		common.RespList(c.Writer, 1, versions, len(versions))
+		return
+	}
+
+	//  出现未知错误
+	common.RespFail(c.Writer, "未知错误")
 }
 
 // CheckVersion 接口
