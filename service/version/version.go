@@ -1,6 +1,7 @@
 package service
 
 import (
+	"log"
 	"versioning/common"
 	"versioning/global"
 	"versioning/models"
@@ -26,13 +27,12 @@ import (
 // }
 
 func PostVersion(c *gin.Context) {
-	version := models.Version{}
-
+	var version models.VersionJson
 	if err := c.ShouldBindJSON(&version); err != nil {
 		common.RespFail(c.Writer, "数据错误")
 		return
 	}
-
+	log.Println(version.Update)
 	// 非空检查
 	if version.Os == "" {
 		common.RespFail(c.Writer, "os 为空")
@@ -46,12 +46,15 @@ func PostVersion(c *gin.Context) {
 		common.RespFail(c.Writer, "url 为空")
 		return
 	}
-
+	var varsionSql models.Version
+	varsionSql.VersionJson = version
 	// 保存到数据库
-	if err := global.DB.Create(&version).Error; err != nil {
+	if err := global.DB.Create(&varsionSql).Error; err != nil {
+		log.Println("sql err:", err.Error())
 		common.RespFail(c.Writer, "存入数据库时发生错误:"+err.Error())
 		return
 	}
+	log.Println(varsionSql)
 
 	// 返回成功
 	common.RespOK(c.Writer, "保存成功")
@@ -65,7 +68,6 @@ func PostVersion(c *gin.Context) {
 func GetLatestVersion(c *gin.Context) {
 	os := c.DefaultQuery("os", "")      // 获取查询参数 `os`
 	types := c.DefaultQuery("type", "") // 获取查询参数 `type`
-
 	if os != "" && types != "" {
 		version := models.Version{}
 		if err := global.DB.Where("os = ?", os).Order("created_at desc").First(&version).Error; err != nil {
@@ -89,13 +91,13 @@ func GetLatestVersion(c *gin.Context) {
 	} else if os == "" {
 		var versions []models.Version
 		if err := global.DB.Raw(`
-      SELECT * FROM versions v1
-      WHERE created_at = (
-        SELECT MAX(created_at) FROM versions v2
-        WHERE v1.os = v2.os
-      )
-      ORDER BY os ASC
-    `).Scan(&versions).Error; err != nil {
+	  SELECT * FROM versions v1
+	  WHERE created_at = (
+	    SELECT MAX(created_at) FROM versions v2
+	    WHERE v1.os = v2.os
+	  )
+	  ORDER BY os ASC
+	`).Scan(&versions).Error; err != nil {
 			common.RespFail(c.Writer, "找不到数据")
 			return
 		}
