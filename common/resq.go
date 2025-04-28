@@ -19,6 +19,13 @@ type L struct {
 	Total   interface{} `json:"total"`
 }
 
+type LV2 struct {
+	Code    int    `json:"code"` // 1: 成功，0: 失败
+	Msg     string `json:"msg"`
+	Records any    `json:"records"`
+	Total   any    `json:"total"`
+}
+
 func Resp(w http.ResponseWriter, code int, data interface{}, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -38,6 +45,21 @@ func RespList(w http.ResponseWriter, code int, records interface{}, total interf
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	h := L{
+		Code:    code,
+		Records: records,
+		Total:   total,
+	}
+	ret, err := json.Marshal(h)
+	if err != nil {
+		fmt.Println(err)
+	}
+	w.Write(ret)
+}
+
+func RespListV2(w http.ResponseWriter, code int, records interface{}, total interface{}) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	h := LV2{
 		Code:    code,
 		Records: records,
 		Total:   total,

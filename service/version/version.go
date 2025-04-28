@@ -110,6 +110,7 @@ func GetLatestVersion(c *gin.Context) {
 		versions := make([]models.Version, 0)
 		if err := global.DB.Where("os = ?", os).Order("created_at desc").Find(&versions).Error; err != nil {
 			common.RespFail(c.Writer, "找不到数据")
+			return
 		}
 		// 只返回第一条数据
 		if len(versions) > 0 {
@@ -121,6 +122,92 @@ func GetLatestVersion(c *gin.Context) {
 
 	//  出现未知错误
 	common.RespFail(c.Writer, "未知错误")
+}
+
+func GetLatestVersionV2(c *gin.Context) {
+	os := c.DefaultQuery("os", "")      // 获取查询参数 `os`
+	types := c.DefaultQuery("type", "") // 获取查询参数 `type`
+
+	if os != "" && types != "" {
+		handleSpecificTypeRequest(c, os, types)
+		return
+	}
+
+	if os == "" {
+		handleAllLatestVersionsRequest(c)
+		return
+	}
+
+	handleOsSpecificRequest(c, os)
+}
+
+func handleSpecificTypeRequest(c *gin.Context, os, types string) {
+	version := models.Version{}
+	if err := global.DB.Where("os = ?", os).Order("created_at desc").First(&version).Error; err != nil {
+		common.RespFail(c.Writer, "查找失败")
+		return
+	}
+
+	responseMap := map[string]interface{}{
+		"version":     version.Version,
+		"url":         version.URL,
+		"update":      version.Update,
+		"versionName": version.VersionName,
+	}
+
+	if value, exists := responseMap[types]; exists {
+		common.Resp(c.Writer, 1, value, "")
+	} else {
+		common.RespFail(c.Writer, "请输入正确的 type")
+	}
+}
+
+func handleAllLatestVersionsRequest(c *gin.Context) {
+	var versions []models.Version
+	query := `
+		SELECT * FROM versions v1
+		WHERE created_at = (
+			SELECT MAX(created_at) FROM versions v2
+			WHERE v1.os = v2.os
+		)
+		ORDER BY os ASC
+	`
+	if err := global.DB.Raw(query).Scan(&versions).Error; err != nil {
+		common.RespFail(c.Writer, "找不到数据")
+		return
+	}
+
+	resVersions := mapVersionsToResponse(versions)
+	common.RespListV2(c.Writer, 1, resVersions, len(resVersions))
+}
+
+func handleOsSpecificRequest(c *gin.Context, os string) {
+	var versions []models.Version
+	if err := global.DB.Where("os = ?", os).Order("created_at desc").Find(&versions).Error; err != nil {
+		common.RespFail(c.Writer, "找不到数据")
+		return
+	}
+
+	if len(versions) > 0 {
+		versions = versions[:1]
+	}
+
+	resVersions := mapVersionsToResponse(versions)
+	common.RespListV2(c.Writer, 1, resVersions, len(resVersions))
+}
+
+func mapVersionsToResponse(versions []models.Version) []ResVersion {
+	resVersions := make([]ResVersion, len(versions))
+	for i, v := range versions {
+		resVersions[i] = ResVersion{
+			Version:     v.Version,
+			VersionName: v.VersionName,
+			URL:         v.URL,
+			Os:          v.Os,
+			Update:      v.Update,
+		}
+	}
+	return resVersions
 }
 
 // CheckVersion 接口

@@ -3,12 +3,11 @@ package main
 import (
 	"fmt"
 
-	"github.com/gin-gonic/gin"
-
 	"versioning/global"
 	"versioning/models"
-	"versioning/service"
+	service "versioning/service/version"
 
+	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 )
@@ -26,12 +25,24 @@ func main() {
 func initWeb() {
 	// 设置 Gin 路由
 	r := gin.Default()
+	{
 
-	r.POST("/addVersion", service.PostVersion)
+		r.POST("/addVersion", service.PostVersion)
 
-	r.GET("/getVersion", service.GetLatestVersion)
+		r.GET("/getVersion", service.GetLatestVersion)
 
-	r.POST("/checkVersion", service.CheckVersion)
+		r.POST("/checkVersion", service.CheckVersion)
+
+	}
+	// v2 接口组
+	v2 := r.Group("/v2")
+	{
+		v2.POST("/addVersion", service.PostVersion)
+
+		v2.GET("/getVersion", service.GetLatestVersionV2)
+
+		v2.POST("/checkVersion", service.CheckVersion)
+	}
 
 	// 启动服务
 	r.Run(":8090")
