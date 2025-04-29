@@ -1,4 +1,4 @@
-package service
+package v1
 
 type ResVersion struct {
 	Version     string `json:"version"`

@@ -5,7 +5,8 @@ import (
 
 	"versioning/global"
 	"versioning/models"
-	service "versioning/service/version"
+	v1 "versioning/service/v1"
+	v2 "versioning/service/v2"
 
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -27,21 +28,21 @@ func initWeb() {
 	r := gin.Default()
 	{
 
-		r.POST("/addVersion", service.PostVersion)
+		r.POST("/addVersion", v1.PostVersion)
 
-		r.GET("/getVersion", service.GetLatestVersion)
+		r.GET("/getVersion", v1.GetLatestVersion)
 
-		r.POST("/checkVersion", service.CheckVersion)
+		r.POST("/checkVersion", v1.CheckVersion)
 
 	}
 	// v2 接口组
-	v2 := r.Group("/v2")
+	group02 := r.Group("/v2")
 	{
-		v2.POST("/addVersion", service.PostVersion)
+		group02.POST("/addVersion", v2.PostVersion)
 
-		v2.GET("/getVersion", service.GetLatestVersionV2)
+		group02.GET("/getVersion", v2.GetLatestVersion)
 
-		v2.POST("/checkVersion", service.CheckVersion)
+		group02.POST("/checkVersion", v2.CheckVersion)
 	}
 
 	// 启动服务
