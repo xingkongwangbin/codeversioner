@@ -117,13 +117,13 @@ func GetLatestVersion(c *gin.Context) {
 				URL:                   v.URL,
 				Os:                    v.Os,
 				Update:                v.Update,
-				CreatedAt:             v.CreatedAt.Format("2006-01-02"),
-				UpdatedAt:             v.UpdatedAt.Format("2006-01-02"),
-				DeletedAt:             "",
+				CreatedAt:             v.CreatedAt,
+				UpdatedAt:             v.UpdatedAt,
+				CreatedAtTs:           v.CreatedAt.UTC().Unix(),
+				UpdatedAtTs:           v.UpdatedAt.UTC().Unix(),
 				ReleaseDescriptionENU: v.ReleaseDescriptionENU,
 				ReleaseDescriptionCHS: v.ReleaseDescriptionCHS,
 			})
-
 		}
 
 		common.RespListV2(c.Writer, 1, resVersions, len(versions))
@@ -144,11 +144,17 @@ func GetLatestVersion(c *gin.Context) {
 			URL:                   version.URL,
 			Os:                    version.Os,
 			Update:                version.Update,
-			CreatedAt:             version.CreatedAt.Format("2006-01-02"),
-			UpdatedAt:             version.UpdatedAt.Format("2006-01-02"),
-			DeletedAt:             "",
+			CreatedAt:             version.CreatedAt,
+			UpdatedAt:             version.UpdatedAt,
+			CreatedAtTs:           version.CreatedAt.UTC().Unix(),
+			UpdatedAtTs:           version.UpdatedAt.UTC().Unix(),
 			ReleaseDescriptionENU: version.ReleaseDescriptionENU,
 			ReleaseDescriptionCHS: version.ReleaseDescriptionCHS,
+		}
+
+		if version.DeletedAt != nil {
+			resVersion.DeletedAt = *version.DeletedAt
+			resVersion.DeletedAtTs = version.DeletedAt.UTC().Unix()
 		}
 
 		common.RespListV2(c.Writer, 1, resVersion, len(versions))
