@@ -146,6 +146,7 @@ func GetLatestVersion(c *gin.Context) {
 			Update:                version.Update,
 			CreatedAt:             version.CreatedAt,
 			UpdatedAt:             version.UpdatedAt,
+			DeletedAt:             *version.DeletedAt,
 			CreatedAtTs:           version.CreatedAt.UTC().Unix(),
 			UpdatedAtTs:           version.UpdatedAt.UTC().Unix(),
 			ReleaseDescriptionENU: version.ReleaseDescriptionENU,
@@ -153,8 +154,10 @@ func GetLatestVersion(c *gin.Context) {
 		}
 
 		if version.DeletedAt != nil {
-			resVersion.DeletedAt = *version.DeletedAt
-			resVersion.DeletedAtTs = version.DeletedAt.UTC().Unix()
+			deletedAtTs := version.DeletedAt.UTC().Unix()
+			resVersion.DeletedAtTs = &deletedAtTs
+		} else {
+			resVersion.DeletedAtTs = nil
 		}
 
 		common.RespListV2(c.Writer, 1, resVersion, len(versions))

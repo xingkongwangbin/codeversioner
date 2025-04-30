@@ -13,7 +13,7 @@ type ResVersion struct {
 	DeletedAt             time.Time `json:"deletedAt"`
 	CreatedAtTs           int64     `json:"createdAtTs"`
 	UpdatedAtTs           int64     `json:"updatedAtTs"`
-	DeletedAtTs           int64     `json:"deletedAtTs"`
+	DeletedAtTs           *int64    `json:"deletedAtTs"`
 	ReleaseDescriptionENU string    `json:"releaseDescriptionENU"` // 发行说明（英文）
 	ReleaseDescriptionCHS string    `json:"releaseDescriptionCHS"` // 发行说明（中文）
 }
