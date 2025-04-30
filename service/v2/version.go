@@ -146,7 +146,6 @@ func GetLatestVersion(c *gin.Context) {
 			Update:                version.Update,
 			CreatedAt:             version.CreatedAt,
 			UpdatedAt:             version.UpdatedAt,
-			DeletedAt:             *version.DeletedAt,
 			CreatedAtTs:           version.CreatedAt.UTC().Unix(),
 			UpdatedAtTs:           version.UpdatedAt.UTC().Unix(),
 			ReleaseDescriptionENU: version.ReleaseDescriptionENU,
@@ -157,6 +156,7 @@ func GetLatestVersion(c *gin.Context) {
 			deletedAtTs := version.DeletedAt.UTC().Unix()
 			resVersion.DeletedAtTs = &deletedAtTs
 		} else {
+			resVersion.DeletedAt = nil
 			resVersion.DeletedAtTs = nil
 		}
 
